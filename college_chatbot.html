@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI College Enquiry Assistant</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--ink:#1d2733;--muted:#6b7785;--brand:#2c3e50;--accent:#3498db;--gold:#f5c542;--bot:#fff;--user:#3498db;--userink:#fff;--line:#dde3ea;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10161d;--card:#1a232d;--ink:#e8edf2;--muted:#93a0ae;--bot:#1f2b37;--line:#2b3846}}
+:root[data-theme="dark"]{--bg:#10161d;--card:#1a232d;--ink:#e8edf2;--muted:#93a0ae;--bot:#1f2b37;--line:#2b3846}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.app{display:flex;flex-direction:column;height:100%;max-width:720px;margin:0 auto}
+header{background:var(--brand);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px}
+header .t{flex:1}
+header h1{font-size:17px;margin:0;color:var(--gold)}
+header p{margin:2px 0 0;font-size:12px;opacity:.85}
+header button{background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:6px 10px;font-size:12px}
+#chat{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}
+.m{max-width:82%;padding:10px 13px;border-radius:16px;line-height:1.4;font-size:15px;word-wrap:break-word;white-space:pre-wrap}
+.m.bot{background:var(--bot);border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:4px}
+.m.user{background:var(--user);color:var(--userink);align-self:flex-end;border-bottom-right-radius:4px}
+.m small{display:block;opacity:.6;font-size:11px;margin-top:4px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:8px 12px;background:var(--card);border-top:1px solid var(--line)}
+.chips button{flex:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 13px;font-size:13px}
+form{display:flex;gap:8px;padding:10px 12px;background:var(--card);border-top:1px solid var(--line)}
+input{flex:1;font-size:16px;padding:11px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);outline:none;min-width:0}
+input:focus{border-color:var(--accent)}
+form button{background:var(--accent);color:#fff;border:0;border-radius:999px;padding:0 18px;font-weight:600;font-size:15px}
+.typing{display:flex;gap:4px;padding:12px 14px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:b 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{opacity:.25}40%{opacity:1}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="t"><h1>🎓 AI College Enquiry Assistant</h1><p>Courses, fees, hostel, placements &amp; more</p></div>
+  <button id="clr" type="button">Clear</button>
+</header>
+<div id="chat" aria-live="polite"></div>
+<div class="chips" id="chips"></div>
+<form id="f" autocomplete="off">
+  <input id="q" type="text" placeholder="Ask a question…" enterkeyhint="send" autocomplete="off">
+  <button type="submit">Send</button>
+</form>
+</div>
+<script>
+const INTENTS = {"intents": [{"tag": "greeting", "patterns": ["hi", "hello", "hey", "good morning", "good evening", "how are you", "hello there", "hey bot", "greetings", "good afternoon"], "response": "Hello! Welcome to our college. How can I help you?"}, {"tag": "courses", "patterns": ["what courses do you offer", "available courses", "courses offered", "programs available", "tell me about courses", "which degrees are available", "do you offer mca", "do you offer btech", "course details", "academic programs"], "response": "We offer B.Tech, BCA, BBA, MCA, MBA and M.Tech programs."}, {"tag": "fees", "patterns": ["fee structure", "college fees", "how much is the fee", "annual fee", "tuition fee", "mca fee", "btech fee", "tell me the fees", "fee details", "college fee structure"], "response": "The complete fee structure is available on the admissions portal."}, {"tag": "hostel", "patterns": ["hostel", "hostel facility", "hostel available", "boys hostel", "girls hostel", "hostel fee", "accommodation", "hostel details", "do you provide hostel", "tell me about hostel"], "response": "Separate hostel facilities are available for boys and girls."}, {"tag": "admission", "patterns": ["admission process", "how to apply", "admission details", "application process", "how can i get admission", "admission procedure", "eligibility criteria", "admission requirements", "apply for admission", "admission information"], "response": "Admissions can be completed online through the official admission portal."}, {"tag": "placement", "patterns": ["placement record", "placement percentage", "campus placement", "top recruiters", "companies visiting campus", "job opportunities", "placement opportunities", "average package", "highest package", "placement details"], "response": "The college has a strong placement record with several reputed companies recruiting every year."}, {"tag": "scholarship", "patterns": ["scholarship", "scholarship details", "financial aid", "merit scholarship", "scholarship available", "scholarship criteria", "student scholarship", "fee waiver", "education grant", "scholarship information"], "response": "Scholarships are available for meritorious and eligible students."}, {"tag": "library", "patterns": ["library", "library facility", "library timings", "digital library", "books available", "reading room", "central library", "library details", "study resources", "library information"], "response": "The college has a well-equipped library with books, journals and digital resources."}, {"tag": "sports", "patterns": ["sports", "sports facilities", "games", "gym", "playground", "indoor games", "outdoor games", "sports activities", "sports complex", "fitness center"], "response": "The college provides various indoor and outdoor sports facilities for students."}, {"tag": "canteen", "patterns": ["canteen", "food facility", "cafeteria", "mess facility", "food court", "canteen details", "canteen available", "student mess", "food services", "cafeteria details"], "response": "A hygienic cafeteria and canteen facility is available on campus."}, {"tag": "transport", "patterns": ["transport facility", "college bus", "bus service", "transport", "college transport", "bus route", "college bus facility", "transport details", "how to reach college", "transport services"], "response": "The college provides bus and transport facilities for students from different locations."}, {"tag": "faculty", "patterns": ["faculty", "teachers", "professors", "faculty details", "department staff", "experienced faculty", "teaching staff", "faculty members", "about faculty", "teachers information"], "response": "Our college has highly qualified and experienced faculty members in every department."}, {"tag": "goodbye", "patterns": ["bye", "goodbye", "see you", "thank you", "thanks", "exit", "quit", "see you later", "have a nice day", "talk later"], "response": "Thank you for visiting. Have a great day!"}]};
+
+/* ---- Tiny TF-IDF + Multinomial Naive Bayes (same idea as the Python model) ---- */
+const STOP = new Set("a about above after again all am an and any are as at be because been before being below between both but by can could did do does doing down during each few for from further had has have having he her here hers him his how i if in into is it its just me more most my no nor not now of off on once only or other our out over own same she should so some such than that the their them then there these they this those through to too under until up very was we were what when where which while who whom why will with would you your".split(" "));
+
+const GENERIC = new Set("tell please plz pls okk ok details detail information info available offer offered provide facility facilities give want know".split(" "));
+function tokens(text){
+  const w = (text.toLowerCase().match(/[a-z0-9]{2,}/g) || [])
+    .filter(x => !STOP.has(x) && !GENERIC.has(x))
+    .map(x => x.length > 4 && x.endsWith("s") && !x.endsWith("ss") ? x.slice(0, -1) : x);
+  const out = w.slice();
+  for (let i = 0; i < w.length - 1; i++) out.push(w[i] + " " + w[i+1]);
+  return out;
+}
+
+const docs = [], labels = [], responses = {}, tags = [];
+INTENTS.intents.forEach(it => {
+  responses[it.tag] = it.response; tags.push(it.tag);
+  it.patterns.forEach(p => { docs.push(tokens(p)); labels.push(it.tag); });
+});
+
+const vocab = new Map(); const df = [];
+docs.forEach(d => new Set(d).forEach(t => {
+  if (!vocab.has(t)) { vocab.set(t, vocab.size); df.push(0); }
+  df[vocab.get(t)]++;
+}));
+const N = docs.length, V = vocab.size;
+const idf = df.map(x => Math.log((1 + N) / (1 + x)) + 1);
+
+function vec(toks){
+  const tf = new Map();
+  toks.forEach(t => { if (vocab.has(t)) { const i = vocab.get(t); tf.set(i, (tf.get(i) || 0) + 1); } });
+  let norm = 0; const v = new Map();
+  tf.forEach((c, i) => { const x = c * idf[i]; v.set(i, x); norm += x * x; });
+  norm = Math.sqrt(norm) || 1;
+  v.forEach((x, i) => v.set(i, x / norm));
+  return v;
+}
+
+const ALPHA = 1, logPrior = {}, logProb = {};
+tags.forEach(tag => {
+  const idx = labels.map((l, i) => l === tag ? i : -1).filter(i => i >= 0);
+  logPrior[tag] = Math.log(idx.length / N);
+  const sums = new Float64Array(V);
+  idx.forEach(i => vec(docs[i]).forEach((x, j) => sums[j] += x));
+  let tot = 0; sums.forEach(s => tot += s);
+  logProb[tag] = Array.from(sums, s => Math.log((s + ALPHA) / (tot + ALPHA * V)));
+});
+
+const docVecs = docs.map(vec);
+function maxSim(v){
+  let best = 0;
+  docVecs.forEach(d => { let s = 0; v.forEach((x, j) => { if (d.has(j)) s += x * d.get(j); }); if (s > best) best = s; });
+  return best;
+}
+function classify(text){
+  const v = vec(tokens(text));
+  if (v.size === 0) return null;                 // no known words
+  const sim = maxSim(v);
+  const scores = tags.map(tag => {
+    let s = logPrior[tag]; v.forEach((x, j) => s += x * logProb[tag][j]); return s;
+  });
+  const m = Math.max(...scores);
+  const e = scores.map(s => Math.exp(s - m)); const sum = e.reduce((a, b) => a + b, 0);
+  const p = e.map(x => x / sum);
+  let best = 0; p.forEach((x, i) => { if (x > p[best]) best = i; });
+  return { tag: tags[best], conf: sim };
+}
+
+const GREET = ["hi","hii","hiii","hello","hey","hy","good morning","good afternoon","good evening","greetings"];
+const BYE = ["bye","goodbye","exit","quit","see you","thanks","thank you"];
+const THRESHOLD = 0.3;
+
+function reply(text){
+  const t = text.toLowerCase().replace(/[!.?]+$/,"").trim();
+  if (GREET.includes(t)) return "Hello! Welcome to our college. How can I help you today?";
+  if (BYE.includes(t)) return "Thank you for visiting our college. Have a great day!";
+  const r = classify(text);
+  if (!r || r.conf < THRESHOLD)
+    return "Sorry, I didn't understand that. Try asking about courses, fees, hostel, admission, placement, scholarship, library, sports, canteen, transport or faculty.";
+  return responses[r.tag];
+}
+
+/* ---- UI ---- */
+const chat = document.getElementById("chat"), q = document.getElementById("q");
+const KEY = "college_chat_history";
+let history = [];
+function now(){ return new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}); }
+function add(who, text, time, save = true){
+  const d = document.createElement("div"); d.className = "m " + who;
+  d.textContent = text;
+  const s = document.createElement("small"); s.textContent = time; d.appendChild(s);
+  chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+  if (save){ history.push({who, text, time}); try { localStorage.setItem(KEY, JSON.stringify(history.slice(-100))); } catch(e){} }
+}
+function welcome(){
+  add("bot", "🤖 Welcome to the AI College Enquiry Assistant!\n\nYou can ask about courses, fees, hostel, placement, scholarship, library, sports, canteen, transport and faculty.", now(), false);
+}
+function send(text){
+  text = text.trim(); if (!text) return;
+  add("user", text, now()); q.value = "";
+  const typing = document.createElement("div");
+  typing.className = "m bot typing"; typing.innerHTML = "<i></i><i></i><i></i>";
+  chat.appendChild(typing); chat.scrollTop = chat.scrollHeight;
+  setTimeout(() => { typing.remove(); add("bot", reply(text), now()); }, 450);
+}
+document.getElementById("f").addEventListener("submit", e => { e.preventDefault(); send(q.value); });
+document.getElementById("clr").addEventListener("click", () => {
+  history = []; try { localStorage.removeItem(KEY); } catch(e){}
+  chat.innerHTML = ""; welcome();
+});
+const chips = ["Courses","Fees","Hostel","Admission","Placement","Scholarship","Library","Sports","Canteen","Transport","Faculty"];
+const cb = document.getElementById("chips");
+chips.forEach(c => { const b = document.createElement("button"); b.type = "button"; b.textContent = c; b.onclick = () => send(c.toLowerCase() === "courses" ? "tell me about courses" : c); cb.appendChild(b); });
+
+try { history = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch(e){ history = []; }
+if (history.length){ history.forEach(h => add(h.who, h.text, h.time, false)); } else welcome();
+</script>
+</body>
+</html>
